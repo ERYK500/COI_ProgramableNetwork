@@ -5,6 +5,7 @@ using Mafi.Core.Products;
 using Mafi.Core.Prototypes;
 using Mafi.Serialization;
 using Newtonsoft.Json;
+using ProgramableNetwork.Data.Mod.ExpressionEvaluation;
 using System;
 
 namespace ProgramableNetwork
@@ -160,6 +161,11 @@ namespace ProgramableNetwork
 
                 module.NumberData.TryRemove("field__" + name, out slimId);
                 return default;
+            }
+
+            public Expression Expression(string name)
+            {
+                return module.Expressions.TryGetValue("field__" + name, out Expression data) ? data : default;
             }
         }
     }

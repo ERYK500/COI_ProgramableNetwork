@@ -36,6 +36,7 @@ using ProgramableNetwork.Data.DisplayEntity;
 using ProgramableNetwork.Data.DisplayEntity.Displays;
 using ProgramableNetwork.Data.Speaker;
 using ProgramableNetwork.Data.Variables;
+using ProgramableNetwork.Ui;
 using System;
 using System.Linq;
 using System.Reflection;
@@ -67,6 +68,7 @@ namespace ProgramableNetwork
             Display(registrator);
             RadioAM(registrator);
             RadioFM(registrator);
+            Expressions(registrator);
 
             // SPECIAL
             registrator
@@ -102,10 +104,10 @@ namespace ProgramableNetwork
                 .AddStringField("name", "Variable name", defaultValue: "")
                 //.AddCustomField("variables", "Variables", field =>
                 //{
-                    //field.Container.Add(
-                    //    new ButtonText(new Mafi.Localization.LocStrFormatted(field.Name))
-                    //    .OnClick((e) => GlobalDependencyResolver.Get<VariableWindow>().BuildAndShow(field.Builder))
-                    //);
+                //field.Container.Add(
+                //    new ButtonText(new Mafi.Localization.LocStrFormatted(field.Name))
+                //    .OnClick((e) => GlobalDependencyResolver.Get<VariableWindow>().BuildAndShow(field.Builder))
+                //);
                 //})
                 .Width(1)
                 .Action(m =>
@@ -169,7 +171,7 @@ namespace ProgramableNetwork
                 {
                     string name = m.Field["name", ""];
                     m.Display["name"] = name.Substring(0, Math.Min(name.Length, 2));
-            
+
                     if (name.IsNullOrEmpty())
                     {
                         m.SetError("Invalid variable name");
@@ -193,7 +195,7 @@ namespace ProgramableNetwork
                 })
                 .AddControllerDevice()
                 .BuildAndAdd();
-            
+
             registrator
                 .ModuleBuilderStart("Variable_Write", "Variable (write)", "*C", Assets.Base.Products.Icons.Vegetables_svg)
                 .AddCategory(Category.Control)
@@ -208,7 +210,7 @@ namespace ProgramableNetwork
                 {
                     string name = m.Field["name", ""];
                     m.Display["name"] = name.Substring(0, Math.Min(name.Length, 2));
-            
+
                     if (name.IsNullOrEmpty())
                     {
                         m.SetError("Invalid variable name");
@@ -229,7 +231,8 @@ namespace ProgramableNetwork
                 .AddInt32Field("number", "Number")
                 .Action(m => { m.Output["value"] = m.Field["number"]; })
                 .AddDisplay("number", "Value", 1)
-                .Display(m => {
+                .Display(m =>
+                {
                     var s = m.Field.Integer["number"].ToString();
                     m.Display["number"] = s.Length > 3 ? s.Substring(s.Length - 3) : s;
                 })
@@ -268,7 +271,7 @@ namespace ProgramableNetwork
                 .Display(m => { m.Display["machine"] = m.Field.EntityProtoIconified("machine")?.IconPath; })
                 .AddControllerDevice()
                 .BuildAndAdd();
-            
+
             registrator
                 .ModuleBuilderStart("Constant_Vehicle", "Constant (vehicle)", "#V", Assets.Base.Products.Icons.Vegetables_svg)
                 .AddCategory(Category.Arithmetic)
@@ -298,7 +301,8 @@ namespace ProgramableNetwork
                 .AddFix32Field("float", "Float")
                 .Action(m => { m.Output["value"] = m.Field["float"]; })
                 .AddDisplay("number", "Value", 1)
-                .Display(m => {
+                .Display(m =>
+                {
                     var s = m.Field["float"].ToStringRounded(1);
                     m.Display["float"] = s.Length > 3 ? s.Substring(s.Length - 3) : s;
                 })
@@ -312,7 +316,7 @@ namespace ProgramableNetwork
                 .ModuleBuilderStart("Button_1", "Button (on/off)", "0/I", Assets.Base.Products.Icons.Vegetables_svg)
                 .AddCategory(Category.Control)
                 .AddOutput("value", "On - 1, Off - 0")
-                .AddDisplay("toggle", "Toggle", 1, toggle: new [] { "( | )" })
+                .AddDisplay("toggle", "Toggle", 1, toggle: new[] { "( | )" })
                 .Action(m => m.Output["value"] = (m.Display["toggle", ""].Length > 0) ? Fix32.One : Fix32.Zero)
                 .AddControllerDevice()
                 .BuildAndAdd();
@@ -399,7 +403,8 @@ namespace ProgramableNetwork
                 .AddBooleanField("field_b", "Use direct constant")
                 .AddFix32Field("b", "B")
                 .AddOutput("c", "C")
-                .Action(m => {
+                .Action(m =>
+                {
                     Fix32 a = m.Input["a"];
                     Fix32 b = m.FieldOrInput["b"];
                     Fix32 c = a * b;
@@ -417,7 +422,8 @@ namespace ProgramableNetwork
                 .AddFix32Field("b", "B")
                 .AddOutput("c", "C")
                 .AddOutput("error", "Error")
-                .Action(m => {
+                .Action(m =>
+                {
                     Fix32 a = m.Input["a"];
                     Fix32 b = m.FieldOrInput["b"];
                     if (b == 0)
@@ -443,7 +449,8 @@ namespace ProgramableNetwork
                 .AddFix32Field("b", "B")
                 .AddOutput("c", "C")
                 .AddOutput("error", "Error")
-                .Action(m => {
+                .Action(m =>
+                {
                     Fix32 a = m.Input["a", 0];
                     Fix32 b = m.FieldOrInput["b", 0];
                     if (b == 0)
@@ -467,7 +474,8 @@ namespace ProgramableNetwork
                 .AddOutput("count", "Average")
                 .AddOutput("average", "Average")
                 .AddInt32Field("count", "Count", "Maximum number of values to be counted in average with default: 10", 10)
-                .Action(m => {
+                .Action(m =>
+                {
                     Fix32 desiredCount = m.Field["count", Fix32.One];
                     if (desiredCount < Fix32.One)
                         return ModuleStatus.Error;
@@ -536,7 +544,7 @@ namespace ProgramableNetwork
 
                     m.Output["a"] = Math.Max(0, m.Context.WorkersManager.AmountOfFreeWorkersOrMissing);
                     m.Output["t"] = (int)(m.Context.WorkersManager as WorkersManager).TotalWorkersNeededStats.ThisYear + m.Output["a"];
-                    m.Output["m"] = 0-Math.Min(0, m.Context.WorkersManager.AmountOfFreeWorkersOrMissing);
+                    m.Output["m"] = 0 - Math.Min(0, m.Context.WorkersManager.AmountOfFreeWorkersOrMissing);
                     m.Output["u"] = m.Output["t", 0] - m.Output["a", 0];
                     return ModuleStatus.Running;
                 })
@@ -1251,7 +1259,7 @@ namespace ProgramableNetwork
             foreach (int i in new int[] { 4, 8 })
             {
                 var builder = registrator
-                    .ModuleBuilderStart($"Decision_Select_{i}", $"Select ({i-1} pins, integer)", $"SEL-{i-1}", Assets.Base.Products.Icons.Vegetables_svg)
+                    .ModuleBuilderStart($"Decision_Select_{i}", $"Select ({i - 1} pins, integer)", $"SEL-{i - 1}", Assets.Base.Products.Icons.Vegetables_svg)
                     .AddCategory(Category.Decision)
                     .AddCategory(Category.Control)
                     .AddInput("index", "Index")
@@ -2408,7 +2416,8 @@ namespace ProgramableNetwork
                 .AddFix32Field("b", "B")
                 .AddOutput("not_c", "not C")
                 .AddOutput("c", "C")
-                .Action(m => {
+                .Action(m =>
+                {
                     m.Output.Bool["c"] = m.Input["a", 0] == m.FieldOrInput["b", 0];
                     m.Output.Bool["not_c"] = !m.Output.Bool["c"];
                 })
@@ -2432,7 +2441,8 @@ namespace ProgramableNetwork
                 .AddFix32Field("b", "B")
                 .AddOutput("not_c", "not C")
                 .AddOutput("c", "C")
-                .Action(m => {
+                .Action(m =>
+                {
                     m.Output.Bool["c"] = m.Input["a", 0] > m.FieldOrInput["b", 0];
                     m.Output.Bool["not_c"] = !m.Output.Bool["c"];
                 })
@@ -2456,7 +2466,8 @@ namespace ProgramableNetwork
                 .AddFix32Field("b", "B")
                 .AddOutput("not_c", "not C")
                 .AddOutput("c", "C")
-                .Action(m => {
+                .Action(m =>
+                {
                     m.Output.Bool["c"] = m.Input["a", 0] < m.FieldOrInput["b", 0];
                     m.Output.Bool["not_c"] = !m.Output.Bool["c"];
                 })
@@ -2480,7 +2491,8 @@ namespace ProgramableNetwork
                 .AddFix32Field("b", "B")
                 .AddOutput("not_c", "not C")
                 .AddOutput("c", "C")
-                .Action(m => {
+                .Action(m =>
+                {
                     m.Output.Bool["c"] = m.Input["a", 0] >= m.FieldOrInput["b", 0];
                     m.Output.Bool["not_c"] = !m.Output.Bool["c"];
                 })
@@ -2504,7 +2516,8 @@ namespace ProgramableNetwork
                 .AddFix32Field("b", "B")
                 .AddOutput("not_c", "not C")
                 .AddOutput("c", "C")
-                .Action(m => {
+                .Action(m =>
+                {
                     m.Output.Bool["c"] = m.Input["a", 0] <= m.FieldOrInput["b", 0];
                     m.Output.Bool["not_c"] = !m.Output.Bool["c"];
                 })
@@ -2530,7 +2543,8 @@ namespace ProgramableNetwork
                 .AddFix32Field("b", "B")
                 .AddOutput("b", "Low")
                 .AddOutput("a", "High")
-                .Action(m => {
+                .Action(m =>
+                {
                     Fix32 a = m.Input["a", 0];
                     Fix32 b = m.FieldOrInput["b", 0];
                     if (a > b)
@@ -2543,7 +2557,7 @@ namespace ProgramableNetwork
                         m.Output["a"] = b;
                         m.Output["b"] = a;
                     }
-                
+
                 })
                 .AddControllerDevice()
                 .BuildAndAdd();
@@ -2571,7 +2585,7 @@ namespace ProgramableNetwork
             foreach (int i in new int[] { 2, 4, 8, 16 })
             {
                 registrator
-                    .ModuleBuilderStart($"Display_Int_{i}", $"Display: {i*2} digits", $"F-{i}", Assets.Base.Products.Icons.Vegetables_svg)
+                    .ModuleBuilderStart($"Display_Int_{i}", $"Display: {i * 2} digits", $"F-{i}", Assets.Base.Products.Icons.Vegetables_svg)
                     .AddCategory(Category.Display)
                     .AddInput("a", "A")
                     .AddDisplay("a", "A", i)
@@ -2874,6 +2888,38 @@ namespace ProgramableNetwork
                     }
                 })
                 .BuildAndAdd();
+        }
+
+        private void Expressions(ProtoRegistrator registrator)
+        {
+            string[] inputPortNames = ["X", "A", "B", "C", "D", "E", "F", "G"];
+            for (uint i = 2; i <= 8; i++)
+            {
+                var width = i; // DO NOT OPTIMISE-OUT, doing that will break the "Action" lambda function!
+                var expr = registrator
+                    .ModuleBuilderStart($"Expression_{width}", $"Expression ({width})", $"EXPR{width}", Assets.Base.Products.Icons.Vegetables_svg)
+                    .AddCategory(Category.Expressions)
+                    .Width((int)width)
+                    // dynamic
+                    .Action((Module m) =>
+                    {
+                        var args = new Fix32[width];
+                        for (int j = 0; j < width; j++)
+                        {
+                            if (!m.Field.Expression($"f{j}").IsValid) return;
+                            args[j] = m.Input[names[j]];
+                        }
+                        for (int j = 0; j < width; j++)
+                        {
+                            m.Output[names[j]] = args[0] = m.Field.Expression($"f{j}").Evaluate(args);
+                        }
+                    });
+                for (uint j = 0; j < width; j++)
+                    expr.AddInput(names[j], inputPortNames[j])
+                        .AddExpressionField($"f{j}", $"Function {j}", width, $"Function to evaluate for the output Q{j}.\nThe 'X' argument is {(j == 0 ? "the input X" : $"the value written to Q{j-1}")}.")
+                        .AddOutput(names[j], $"Q{j}");
+                expr.BuildAndAdd();
+            }
         }
     }
 }

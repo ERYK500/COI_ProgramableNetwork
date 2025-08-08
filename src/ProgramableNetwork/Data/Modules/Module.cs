@@ -4,8 +4,11 @@ using Mafi.Core;
 using Mafi.Core.Entities;
 using Mafi.Localization;
 using Mafi.Serialization;
+using ProgramableNetwork.Data.Mod.ExpressionEvaluation;
+using ProgramableNetwork.Ui;
 using System;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 using UnityEngine;
 
@@ -54,6 +57,7 @@ namespace ProgramableNetwork
             Status = ModuleStatus.Init;
             NumberData = [];
             StringData = [];
+            Expressions = [];
             InputModules = [];
         }
 
@@ -146,6 +150,7 @@ namespace ProgramableNetwork
                 Status = ModuleStatus.Running;
             NumberData = Dict<string, int>.Deserialize(reader);
             StringData = Dict<string, string>.Deserialize(reader);
+            Expressions = [];
             InputModules = Dict<string, ModuleConnector>.Deserialize(reader);
 
             Log.Info($"Instance: {GetHashCode()}({Id}), version: {loadedVersion}");
@@ -156,7 +161,21 @@ namespace ProgramableNetwork
         internal void initContexts(int saveVersion)
         {
             var Prototype = Context.ProtosDb.Get<ModuleProto>(new ModuleProto.ID(m_protoId));
-            Log.Info($"Instance: {GetHashCode()}({Id}), version: {loadedVersion}");
+
+            if (Prototype.Value.Fields.Any(e => e.Id == "f0")) {
+                var regex = new Regex(@"^field__(f[0-9]+)");
+                string contents = "Expressions that are stored inside of 'StringData':";
+                foreach (var (key, value) in StringData.Where(e => regex.IsMatch(e.Key))) {
+                    contents += $"\n{key} => {value}";
+                    var fieldId = key[7..]; // "field__".Length == 7
+                    Expression expr = default;
+                    try {
+                        expr = Expression.CreateExpression(value, Prototype.Value.Fields.Find(e => e.Id == fieldId).As<ExpressionField>().ArgCount);
+                    } catch {}
+                    Expressions.Add(key, expr);
+                }
+                Log.Info($"Instance: {GetHashCode()}({Id}), version: {loadedVersion}\n{contents}");
+            } else Log.Info($"Instance: {GetHashCode()}({Id}), version: {loadedVersion}");
 
             if (Prototype.HasValue)
             {
@@ -248,6 +267,8 @@ namespace ProgramableNetwork
         public Dict<string, int> NumberData { get; private set; }
         [DoNotSave(0, null)]
         public Dict<string, string> StringData { get; private set; }
+        [DoNotSave(0, null)]
+        public Dict<string, Expression> Expressions { get; private set; }
 
         [DoNotSave(0, null)]
         public OutputData Output => new OutputData(this);

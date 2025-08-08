@@ -645,6 +645,12 @@ namespace ProgramableNetwork
                 return this;
             }
 
+            public Builder AddExpressionField(string id, string name, uint argCount, string shortDesc = "", string defaultValue = "")
+            {
+                m_fields.Add(new ExpressionField(id, name, shortDesc, defaultValue, argCount));
+                return this;
+            }
+
             public Builder AddCustomField(string id, string name, CustomFieldConstructor ui, Action<CustomField> data = null)
             {
                 m_fields.Add(new CustomField(id, name, null, ui, data ?? ((field) => { })));

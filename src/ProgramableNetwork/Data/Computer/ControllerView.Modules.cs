@@ -1,4 +1,4 @@
-﻿using Mafi.Core.Syncers;
+using Mafi.Core.Syncers;
 using Mafi.Unity.InputControl.Inspectors;
 using Mafi.Unity;
 using System.Collections.Generic;
@@ -164,31 +164,59 @@ namespace ProgramableNetwork.Ui
 
         private void drawConnectionLines(int X, int Y, Texture2D textr, long? moduleId)
         {
-            Color ConnectionColor = ColorRgba.CornflowerBlue.SetA(127).ToColor(); // line color
+            ColorRgba ConnectionColorRGBA = ColorRgba.CornflowerBlue.SetA(127);
+            Color ConnectionColor = ConnectionColorRGBA.ToColor(); // line color
             // Set the texture to fully transparent (since by default it's filled with half transparent gray/grey pixels)
-            //byte[] buf = new byte[sizeof(Color) * X * Y];
-            //textr.SetPixelData<byte>(buf, 0, 0);
-            for (int x = 0; x < X; x++)
-            {
-                for (int y = 0; y < Y; y++)
-                {
-                    textr.SetPixel(x, y, new Color(0, 0, 0, 0));
-                }
-            }
+            Color[] buf = new Color[X * Y];
+            //System.Array.Fill<Color>(buf, Color.clear);
+            textr.SetPixelData(buf, 0, 0);
             // Function that draws the line
             //   from an output at srcPos module grid position
             //   to an input at dstPos module grid position
             void drawConnectionLine((int y1, int x1) srcPos, (int y2, int x2) dstPos)
             {
                 const int Stroke = 3; // The number of pixels on each side of the center of a line
+                const int DotSize = 10; // The pixel width of a connection dot
                 // Translate module grid positions to pixel coordinates
-                Vector2 srcVec = new Vector2((((float)srcPos.Item2 + 0.5f) * Sizes.BLOCK_SIZE).Pixels, (float)textr.height - (((4f * (float)srcPos.Item1 + 3.5f) * Sizes.BLOCK_SIZE).Pixels + (float)(srcPos.Item1 * 2 * Sizes.IMAGE_PADDING.Pixels)));
-                Vector2 dstVec = new Vector2((((float)dstPos.Item2 + 0.5f) * Sizes.BLOCK_SIZE).Pixels, (float)textr.height - (((4f * (float)dstPos.Item1 + 0.5f) * Sizes.BLOCK_SIZE).Pixels + (float)(dstPos.Item1 * 2 * Sizes.IMAGE_PADDING.Pixels)));
+                Vector2 srcVec = new Vector2(((srcPos.Item2 + 0.5f) * Sizes.BLOCK_SIZE).Pixels, textr.height - (((4f * srcPos.Item1 + 3.5f) * Sizes.BLOCK_SIZE).Pixels + (float)(srcPos.Item1 * 2 * Sizes.IMAGE_PADDING.Pixels)));
+                Vector2 dstVec = new Vector2(((dstPos.Item2 + 0.5f) * Sizes.BLOCK_SIZE).Pixels, textr.height - (((4f * dstPos.Item1 + 0.5f) * Sizes.BLOCK_SIZE).Pixels + (float)(dstPos.Item1 * 2 * Sizes.IMAGE_PADDING.Pixels)));
+                // Additional helper positioning calculations
+                float min_x = Mathf.Min(srcVec.x, dstVec.x) - Stroke;
+                float min_y = Mathf.Min(srcVec.y, dstVec.y) - Stroke;
+                float max_x = Mathf.Max(srcVec.x, dstVec.x) + Stroke;
+                float max_y = Mathf.Max(srcVec.y, dstVec.y) + Stroke;
+                Vector2 diff = srcVec - dstVec;
+                float angle = Mathf.Atan2(diff.x, diff.y); // Angle of the connection line in radians
+                // Draw testing background rectangle FOR DEBUG PURPOSES ONLY
+                //Add(new UiComponent().IgnoreInputPicking().AbsolutePosition((Y - max_y).px(), (X - max_x).px(), min_y.px(), min_x.px()).Size((max_x - min_x).px(), (max_y - min_y).px()).Background(ColorRgba.Black));
+                // Draw connection line end dots
+                //Add(new UiComponent().Background(ConnectionColorRGBA).IgnoreInputPicking().AbsolutePosition(null, null, srcVec.y.px() - DotSize/2, srcVec.x.px() - DotSize/2).Size(DotSize, DotSize));
+                //Add(new UiComponent().Background(ConnectionColorRGBA).IgnoreInputPicking().AbsolutePosition(null, null, dstVec.y.px() - DotSize/2, dstVec.x.px() - DotSize/2).Size(DotSize, DotSize));
+                // Draw the connection line itself
+                UiComponent line = new UiComponent().Background(ConnectionColorRGBA).IgnoreInputPicking();
+                //Px lineTop = (Y - max_y).px(); //(Y - ((max_y + min_y)/ 2f - (Mathf.Cos(angle) * diff.magnitude).Abs())).px();
+                //Px lineRight  = (((max_x + min_x)/ 2f) - Stroke).px();
+                float a = Mathf.Cos(angle) * diff.magnitude / 2f;
+                float b = Mathf.Pow(Mathf.Cos(angle), 2f) * diff.magnitude;
+                float l = Mathf.Min(Mathf.Sin(angle).Abs(), Mathf.Cos(angle).Abs()) / Mathf.Sqrt(2f);
+                Px lineBottom = (((max_y + min_y)/ 2f) - a.Abs()/*Mathf.Lerp(a, b, l).Abs()*/).px();
+                Px lineLeft   = (((max_x + min_x)/ 2f) - Stroke).px();
+                line.Size(2*Stroke, diff.magnitude.px()).AbsolutePosition(null, null, lineBottom, lineLeft).AlignSelfCenter();
+                ((IComponentWithLayout)line).GetElementForLayout().style.rotate = new UnityEngine.UIElements.StyleRotate(new UnityEngine.UIElements.Rotate(new UnityEngine.UIElements.Angle(angle, UnityEngine.UIElements.AngleUnit.Radian)));
+                Add(line);
+                /*Add(new Label(new LocStrFormatted("Square Top: " + (Y - max_y))).AbsolutePosition(0, null, null, 0).Background(ColorRgba.Black));
+                Add(new Label(new LocStrFormatted("Square Right: " + (X - max_x))).AbsolutePosition(16, null, null, 0).Background(ColorRgba.Black));
+                Add(new Label(new LocStrFormatted("Square Bottom: " + min_y)).AbsolutePosition(32, null, null, 0).Background(ColorRgba.Black));
+                Add(new Label(new LocStrFormatted("Square Left: " +  min_x)).AbsolutePosition(48, null, null, 0).Background(ColorRgba.Black));
+                Add(new Label(new LocStrFormatted("Line Top: " + (Y - max_y))).AbsolutePosition(64, null, null, 0).Background(ColorRgba.Black));
+                Add(new Label(new LocStrFormatted("Line Right: " + (((max_x + min_x)/ 2f) - Stroke))).AbsolutePosition(80, null, null, 0).Background(ColorRgba.Black));
+                Add(new Label(new LocStrFormatted("Line Bottom: " + min_y)).AbsolutePosition(96, null, null, 0).Background(ColorRgba.Black));
+                Add(new Label(new LocStrFormatted("Line Left: " + (((max_x + min_x)/ 2f) - Stroke))).AbsolutePosition(112, null, null, 0).Background(ColorRgba.Black));*/
+
                 // Slightly modified line drawing function from here: https://discussions.unity.com/t/create-line-on-a-texture/41000
                 Vector2 t = srcVec;
                 float frac = 1f / Mathf.Sqrt(Mathf.Pow(dstVec.x - srcVec.x, 2f) + Mathf.Pow(dstVec.y - srcVec.y, 2f));
                 float ctr = 0f;
-                Vector2 diff = srcVec - dstVec;
                 while ((int)t.x != (int)dstVec.x || (int)t.y != (int)dstVec.y)
                 {
                     t = Vector2.Lerp(srcVec, dstVec, ctr);
